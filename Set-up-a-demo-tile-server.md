@@ -1,0 +1,231 @@
+Set up a demo tile server
+=========================
+
+### Requirements
+
+This is roughly the setup behind the demo tile server, http://tiles.phyks.me/. The following assumes you are using an Ubuntu 18.04 LTS distribution.
+
+You can get such a VM quickly using [Vagrant](https://www.vagrantup.com/) and the following `Vagrantfile`, then running `vagrant up`:
+
+```
+$ cat Vagrantfile
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+Vagrant.configure("2") do |config|
+  # Use a Ubuntu box
+  config.vm.box = "ubuntu/bionic64"
+
+  # VM disk size, 40GB might be overkill
+  config.disksize.size = '20GB'
+
+  # Forward port for Tegola
+  #config.vm.network "forwarded_port", guest: 8080, host: 8080
+  # Forward port for Kartotherian
+  config.vm.network "forwarded_port", guest: 6533, host: 6533
+  config.vm.network "forwarded_port", guest: 6789, host: 6789
+  config.vm.network "forwarded_port", guest: 80, host: 8080
+
+  config.vm.provider "virtualbox" do |vb|
+    # Memory (RAM) for the VM, 8GB might be overkill
+    vb.memory = "6000"
+  end
+end
+```
+
+Then, in your Ubuntu machine, you can install PostGIS and required OSM tools:
+
+```
+vagrant@ubuntu-bionic:~$ sudo apt-get update
+vagrant@ubuntu-bionic:~$ sudo apt-get install wget build-essential git unzip curl
+vagrant@ubuntu-bionic:~$ sudo apt-get install postgis
+vagrant@ubuntu-bionic:~$ sudo apt-get install osm2pgsql osmctools  # OSM tools
+vagrant@ubuntu-bionic:~$ sudo apt-get install libmapnik-dev libmapnik3.0  # Mapnik
+vagrant@ubuntu-bionic:~$ sudo apt-get install devscripts lintian libipc-sharelite-perl libjson-perl libgd-gd2-perl libwww-perl  # For Tirex
+```
+
+
+### Installing Kosmtik
+
+First, install [Kosmtik](https://github.com/kosmtik/kosmtik) to compile the style to `mapnik.xml` file.
+
+```
+vagrant@ubuntu-bionic:~$ cd
+vagrant@ubuntu-bionic:~$ git clone https://github.com/kosmtik/kosmtik
+vagrant@ubuntu-bionic:~$ npm install
+vagrant@ubuntu-bionic:~$ node index.js plugins --install kosmtik-fetch-remote
+```
+
+
+### Installing Tirex
+
+Then, install [Tirex](https://github.com/openstreetmap/tirex/) for tiles rendering.
+
+```
+vagrant@ubuntu-bionic:~$ cd
+vagrant@ubuntu-bionic:~$ git clone https://github.com/openstreetmap/tirex/
+vagrant@ubuntu-bionic:~$ make deb
+vagrant@ubuntu-bionic:~$ cd .. && sudo sudo dpkg -i tirex-core_*.deb tirex-backend-mapnik_*_amd64.deb
+```
+
+Then, set up the configuration:
+
+``` 
+vagrant@ubuntu-bionic:~$ cat /etc/tirex/renderer/mapnik.conf
+#-----------------------------------------------------------------------------
+#
+#  Konfiguration for Mapnik renderer
+#
+#  /etc/tirex/renderer/mapnik.conf
+#
+#-----------------------------------------------------------------------------
+
+#-----------------------------------------------------------------------------
+#  General configuration
+#-----------------------------------------------------------------------------
+
+#  symbolic name
+name=mapnik
+
+#  path to executable of renderer
+path=/usr/lib/tirex/backends/mapnik
+
+#  UDP port where the master can contact this renderer
+#  must be individual for each renderer
+port=9331
+
+#  number of processes that should be started
+procs=3
+
+#  syslog facility
+#syslog_facility=daemon
+
+#  activate this to see debug messages from renderer
+#debug=1
+
+#-----------------------------------------------------------------------------
+#  Backend specific configuration
+#-----------------------------------------------------------------------------
+
+#  Directory with input plugins for mapnik.
+plugindir=/usr/lib/mapnik/3.0/input
+
+#  The directory where the Mapnik rendering engine loads its TrueType fonts from.
+#  If the style sheet references fonts that are not present here, the renderer will
+#  throw an exception.
+fontdir=/usr/share/fonts
+
+#  Set this to 1 if you want fonts loaded recursively from directories
+#  inside the mapnik_fontdir directory. Defaults to 0.
+fontdir_recurse=1
+
+#-- THE END ------------------------------------------------------------------
+vagrant@ubuntu-bionic:~$ cat /etc/tirex/renderer/mapnik/cyclosm.conf
+#-----------------------------------------------------------------------------
+#
+#  Konfiguration for CyclOSM map
+#
+#  /etc/tirex/renderer/mapnik/cyclosm.conf
+#
+#-----------------------------------------------------------------------------
+
+#-----------------------------------------------------------------------------
+#  General configuration
+#-----------------------------------------------------------------------------
+
+#  symbolic name of this map
+name=CyclOSM
+
+#  tile directory
+tiledir=/var/lib/tirex/tiles/cyclosm/
+
+#  minimum zoom level allowed (default 0)
+minz=0
+
+#  maximum zoom level allowed (default 17)
+maxz=20
+
+#-----------------------------------------------------------------------------
+#  Backend specific configuration
+#-----------------------------------------------------------------------------
+
+# Name of the Mapnik map configuration XML file.
+mapfile=/home/vagrant/cyclosm-cartocss-style/mapnik.xml
+
+#-- THE END ------------------------------------------------------------------
+```
+
+### Getting the style
+
+Then, you can clone the style and setup the `localconfig.json` file for Kosmtik.
+
+```
+vagrant@ubuntu-bionic:~$ cd
+vagrant@ubuntu-bionic:~$ git clone https://github.com/cyclosm/cyclosm-cartocss-style/
+vagrant@ubuntu-bionic:~$ cat localconfig.json
+{
+  "where": "Layer",
+    "if": {
+      "Datasource.type": "postgis"
+    },
+    "then": {
+      "Datasource.dbname": "gis",
+      "Datasource.password": "gis",
+      "Datasource.user": "gis",
+      "Datasource.host": "localhost"
+    }
+}
+```
+
+
+## Building the tiles
+
+Here is a script you can use to build the tiles:
+
+```bash
+#!/bin/bash
+set -e
+set -v
+SCRIPTPATH="$( cd "$(dirname "$0")" ; pwd -P )"
+cd $SCRIPTPATH
+
+# Fetch latest CyclOSM version
+cd cyclosm-cartocss-style
+git pull
+cd ..
+
+# Download and import OSM data
+cd /data
+t1_idf="$(stat -c %y ile-de-france-latest.osm.pbf)"
+wget -N -q https://download.geofabrik.de/europe/france/ile-de-france-latest.osm.pbf
+t2_idf="$(stat -c %y ile-de-france-latest.osm.pbf)"
+t1_auvergne="$(stat -c %y auvergne-latest.osm.pbf)"
+wget -N -q https://download.geofabrik.de/europe/france/auvergne-latest.osm.pbf
+t2_auvergne="$(stat -c %y auvergne-latest.osm.pbf)"
+if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ]; then
+    # New file downloaded, reimport in db
+    osmconvert auvergne-latest.osm.pbf --out-o5m | osmconvert - ile-de-france-latest.osm.pbf -o=all.osm.pbf
+    chmod 777 all.osm.pbf
+    # Recreate the database, truncate it to save a bit of space
+    sudo su postgres -c 'psql -c "DROP DATABASE gis; CREATE DATABASE gis;"'
+    sudo su postgres -c 'psql -d gis "CREATE EXTENSION hstore; CREATE EXTENSION postgis;"'
+    sudo su postgres -c 'osm2pgsql --slim -c -G --hstore -d gis all.osm.pbf'
+    rm all.osm.pbf
+fi
+
+# Generate Mapnik XML file
+cd $SCRIPTPATH
+cd kosmtik
+node index.js export ../cyclosm-cartocss-style/project.mml --output ../cyclosm-cartocss-style/mapnik.xml
+
+# Restart Tirex to take into account the new Mapnik XML file
+sudo su -c "systemctl restart tirex-backend-manager && systemctl restart tirex-master"
+
+# Sleep a bit, to ensure Tirex server is indeed started again
+sleep 10
+
+# Export tiles for Paris
+tirex-batch -e "+86000" map=CyclOSM bbox=2.1331,48.7761,2.5608,48.9414 z=0-18
+# Export tiles for Clermont-Ferrand
+tirex-batch -e "+86000" map=CyclOSM bbox=2.9582,45.7446,3.0724,45.7983 z=0-18
+```
