@@ -1,6 +1,8 @@
 Set up a demo tile server
 =========================
 
+This is a complement for https://github.com/cyclosm/cyclosm-cartocss-style/blob/master/INSTALL.md.
+
 ### Requirements
 
 This is roughly the setup behind the demo tile server, http://tiles.phyks.me/. The following assumes you are using an Ubuntu 18.04 LTS distribution.
