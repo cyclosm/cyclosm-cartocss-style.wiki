@@ -122,6 +122,9 @@ fontdir=/usr/share/fonts
 fontdir_recurse=1
 
 #-- THE END ------------------------------------------------------------------
+```
+
+```
 vagrant@ubuntu-bionic:~$ cat /etc/tirex/renderer/mapnik/cyclosm.conf
 #-----------------------------------------------------------------------------
 #
