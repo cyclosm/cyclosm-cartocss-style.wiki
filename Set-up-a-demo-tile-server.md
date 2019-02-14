@@ -232,5 +232,6 @@ sleep 10
 # Export tiles for Paris
 tirex-batch -e "+86000" map=CyclOSM bbox=2.1331,48.7761,2.5608,48.9414 z=0-18
 # Export tiles for Clermont-Ferrand
-tirex-batch -e "+86000" map=CyclOSM bbox=2.9582,45.7446,3.0724,45.7983 z=0-18
+tirex-batch -e "+86000" map=CyclOSM bbox=2.9582,45.7446,3.2197,45.8308 z=0-18
+
 ```
