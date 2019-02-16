@@ -214,7 +214,7 @@ if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ]; then
     # Recreate the database, truncate it to save a bit of space
     sudo su postgres -c 'psql -c "DROP DATABASE gis;"'
     sudo su postgres -c 'psql -c "CREATE DATABASE gis;"'
-    sudo su postgres -c 'psql -c -d gis "CREATE EXTENSION hstore; CREATE EXTENSION postgis;"'
+    sudo su postgres -c 'psql -d gis -c "CREATE EXTENSION hstore; CREATE EXTENSION postgis;"'
     sudo su postgres -c 'osm2pgsql --slim -c -G --hstore -d gis all.osm.pbf'
     rm all.osm.pbf
 fi
