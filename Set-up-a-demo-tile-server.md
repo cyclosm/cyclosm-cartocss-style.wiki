@@ -238,5 +238,7 @@ tirex-batch -e "+86000" map=CyclOSM bbox=2.1331,48.7761,2.5608,48.9414 z=0-18
 # Export tiles for Clermont-Ferrand
 tirex-batch -e "+86000" map=CyclOSM bbox=2.9582,45.7446,3.2197,45.8308 z=0-18
 # Export tiles around Massy / Saclay
+tirex-batch -e "+86000" map=CyclOSM bbox=2.1186,48.6565,2.3470,48.7582 z=0-18
 # Export tiles around Lille
+tirex-batch -e "+86000" map=CyclOSM bbox=2.9079,50.5630,3.2787,50.7584 z=0-18
 ```
