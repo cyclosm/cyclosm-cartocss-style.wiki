@@ -207,6 +207,9 @@ t2_idf="$(stat -c %y ile-de-france-latest.osm.pbf)"
 t1_auvergne="$(stat -c %y auvergne-latest.osm.pbf)"
 wget -N -q https://download.geofabrik.de/europe/france/auvergne-latest.osm.pbf
 t2_auvergne="$(stat -c %y auvergne-latest.osm.pbf)"
+t1_nord="$(stat -c %y nord-pas-de-calais-latest.osm.pbf)"
+wget -N -q https://download.geofabrik.de/europe/france/nord-pas-de-calais-latest.osm.pbf
+t2_nord="$(stat -c %y nord-pas-de-calais-latest.osm.pbf)"
 if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ]; then
     # New file downloaded, reimport in db
     osmconvert auvergne-latest.osm.pbf --out-o5m | osmconvert - ile-de-france-latest.osm.pbf -o=all.osm.pbf
@@ -234,5 +237,6 @@ sleep 10
 tirex-batch -e "+86000" map=CyclOSM bbox=2.1331,48.7761,2.5608,48.9414 z=0-18
 # Export tiles for Clermont-Ferrand
 tirex-batch -e "+86000" map=CyclOSM bbox=2.9582,45.7446,3.2197,45.8308 z=0-18
-
+# Export tiles around Massy / Saclay
+# Export tiles around Lille
 ```
