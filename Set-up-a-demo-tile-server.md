@@ -18,8 +18,8 @@ Vagrant.configure("2") do |config|
   # Use a Ubuntu box
   config.vm.box = "ubuntu/bionic64"
 
-  # VM disk size, 40GB might be overkill
-  config.disksize.size = '20GB'
+  # VM disk size
+  config.disksize.size = '30GB'
 
   # Forward port for Tegola
   #config.vm.network "forwarded_port", guest: 8080, host: 8080
@@ -29,8 +29,7 @@ Vagrant.configure("2") do |config|
   config.vm.network "forwarded_port", guest: 80, host: 8080
 
   config.vm.provider "virtualbox" do |vb|
-    # Memory (RAM) for the VM, 8GB might be overkill
-    vb.memory = "6000"
+    vb.memory = "8000"
   end
 end
 ```
@@ -194,32 +193,42 @@ set -v
 SCRIPTPATH="$( cd "$(dirname "$0")" ; pwd -P )"
 cd $SCRIPTPATH
 
+# Delete all existing tiles
+sudo rm -rf /var/lib/tirex/tiles/cyclosm/*
+
 # Fetch latest CyclOSM version
 cd cyclosm-cartocss-style
 git pull
 cd ..
 
 # Download and import OSM data
-cd /data
-t1_idf="$(stat -c %y ile-de-france-latest.osm.pbf)"
+cd data
+t1_idf="$(stat -c %y ile-de-france-latest.osm.pbf || echo '')"
 wget -N -q https://download.geofabrik.de/europe/france/ile-de-france-latest.osm.pbf
 t2_idf="$(stat -c %y ile-de-france-latest.osm.pbf)"
-t1_auvergne="$(stat -c %y auvergne-latest.osm.pbf)"
+t1_auvergne="$(stat -c %y auvergne-latest.osm.pbf || echo '')"
 wget -N -q https://download.geofabrik.de/europe/france/auvergne-latest.osm.pbf
 t2_auvergne="$(stat -c %y auvergne-latest.osm.pbf)"
-t1_nord="$(stat -c %y nord-pas-de-calais-latest.osm.pbf)"
+t1_nord="$(stat -c %y nord-pas-de-calais-latest.osm.pbf || echo '')"
 wget -N -q https://download.geofabrik.de/europe/france/nord-pas-de-calais-latest.osm.pbf
 t2_nord="$(stat -c %y nord-pas-de-calais-latest.osm.pbf)"
 if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ] || [ "$t1_nord" != "$t2_nord" ]; then
     # New file downloaded, reimport in db
     osmium merge auvergne-latest.osm.pbf ile-de-france-latest.osm.pbf nord-pas-de-calais-latest.osm.pbf -o all.osm.pbf
     chmod 777 all.osm.pbf
+    # Disable autovacuum
+    sudo sed -i -e "s/autovacuum = on/autovacuum = off/" /etc/postgresql/10/main/postgresql.conf
+    sudo systemctl restart postgresql@10-main.service
+    sleep 2
     # Recreate the database, truncate it to save a bit of space
     sudo su postgres -c 'psql -c "DROP DATABASE gis;"'
     sudo su postgres -c 'psql -c "CREATE DATABASE gis;"'
     sudo su postgres -c 'psql -d gis -c "CREATE EXTENSION hstore; CREATE EXTENSION postgis;"'
     sudo su postgres -c 'osm2pgsql --slim -c -G --hstore -d gis all.osm.pbf'
     rm all.osm.pbf
+    # Reenable autovacuum
+    sudo sed -i -e "s/autovacuum = off/autovacuum = on/" /etc/postgresql/10/main/postgresql.conf
+    sudo systemctl restart postgresql@10-main.service
 fi
 
 # Generate Mapnik XML file
