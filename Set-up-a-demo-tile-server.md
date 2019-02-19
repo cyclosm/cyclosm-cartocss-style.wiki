@@ -210,9 +210,9 @@ t2_auvergne="$(stat -c %y auvergne-latest.osm.pbf)"
 t1_nord="$(stat -c %y nord-pas-de-calais-latest.osm.pbf)"
 wget -N -q https://download.geofabrik.de/europe/france/nord-pas-de-calais-latest.osm.pbf
 t2_nord="$(stat -c %y nord-pas-de-calais-latest.osm.pbf)"
-if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ]; then
+if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ] || [ "$t1_nord" != "$t2_nord" ]; then
     # New file downloaded, reimport in db
-    osmconvert auvergne-latest.osm.pbf --out-o5m | osmconvert - ile-de-france-latest.osm.pbf -o=all.osm.pbf
+    osmium merge auvergne-latest.osm.pbf ile-de-france-latest.osm.pbf nord-pas-de-calais-latest.osm.pbf -o all.osm.pbf
     chmod 777 all.osm.pbf
     # Recreate the database, truncate it to save a bit of space
     sudo su postgres -c 'psql -c "DROP DATABASE gis;"'
