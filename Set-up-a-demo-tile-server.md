@@ -216,19 +216,12 @@ if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ] || [ "$t1_
     # New file downloaded, reimport in db
     osmium merge auvergne-latest.osm.pbf ile-de-france-latest.osm.pbf nord-pas-de-calais-latest.osm.pbf -o all.osm.pbf
     chmod 777 all.osm.pbf
-    # Disable autovacuum
-    sudo sed -i -e "s/autovacuum = on/autovacuum = off/" /etc/postgresql/10/main/postgresql.conf
-    sudo systemctl restart postgresql@10-main.service
-    sleep 2
     # Recreate the database, truncate it to save a bit of space
     sudo su postgres -c 'psql -c "DROP DATABASE gis;"'
     sudo su postgres -c 'psql -c "CREATE DATABASE gis;"'
     sudo su postgres -c 'psql -d gis -c "CREATE EXTENSION hstore; CREATE EXTENSION postgis;"'
     sudo su postgres -c 'osm2pgsql --slim -c -G --hstore -d gis all.osm.pbf'
     rm all.osm.pbf
-    # Reenable autovacuum
-    sudo sed -i -e "s/autovacuum = off/autovacuum = on/" /etc/postgresql/10/main/postgresql.conf
-    sudo systemctl restart postgresql@10-main.service
 fi
 
 # Generate Mapnik XML file
@@ -237,7 +230,7 @@ cd kosmtik
 node index.js export ../cyclosm-cartocss-style/project.mml --output ../cyclosm-cartocss-style/mapnik.xml
 
 # Restart Tirex to take into account the new Mapnik XML file
-sudo su -c "systemctl restart tirex-backend-manager && systemctl restart tirex-master"
+sudo systemctl restart tirex-backend-manager && sudo systemctl restart tirex-master
 
 # Sleep a bit, to ensure Tirex server is indeed started again
 sleep 10
