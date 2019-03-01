@@ -217,6 +217,7 @@ if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ] || [ "$t1_
     osmium merge auvergne-latest.osm.pbf ile-de-france-latest.osm.pbf nord-pas-de-calais-latest.osm.pbf -o all.osm.pbf
     chmod 777 all.osm.pbf
     # Recreate the database, truncate it to save a bit of space
+    sudo su postgres -c 'psql -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '"'"'gis'"'"';"'
     sudo su postgres -c 'psql -c "DROP DATABASE gis;"'
     sudo su postgres -c 'psql -c "CREATE DATABASE gis;"'
     sudo su postgres -c 'psql -d gis -c "CREATE EXTENSION hstore; CREATE EXTENSION postgis;"'
