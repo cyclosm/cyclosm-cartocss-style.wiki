@@ -212,9 +212,15 @@ t2_auvergne="$(stat -c %y auvergne-latest.osm.pbf)"
 t1_nord="$(stat -c %y nord-pas-de-calais-latest.osm.pbf || echo '')"
 wget -N -q https://download.geofabrik.de/europe/france/nord-pas-de-calais-latest.osm.pbf
 t2_nord="$(stat -c %y nord-pas-de-calais-latest.osm.pbf)"
-if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ] || [ "$t1_nord" != "$t2_nord" ]; then
+t1_pdll="$(stat -c %y pays-de-la-loire-latest.osm.pbf || echo '')"
+wget -N -q https://download.geofabrik.de/europe/france/pays-de-la-loire-latest.osm.pbf
+t2_pdll="$(stat -c %y pays-de-la-loire-latest.osm.pbf)"
+t1_lr="$(stat -c %y languedoc-roussillon-latest.osm.pbf || echo '')"
+wget -N -q https://download.geofabrik.de/europe/france/languedoc-roussillon-latest.osm.pbf
+t2_lr="$(stat -c %y languedoc-roussillon-latest.osm.pbf)"
+if [ "$t1_idf" != "$t2_idf" ] || [ "$t1_auvergne" != "$t2_auvergne" ] || [ "$t1_nord" != "$t2_nord" ] || [ "$t1_pdll" != "$t2_pdll" ] || [ "$t1_lr" != "$t2_lr" ]; then
     # New file downloaded, reimport in db
-    osmium merge auvergne-latest.osm.pbf ile-de-france-latest.osm.pbf nord-pas-de-calais-latest.osm.pbf -o all.osm.pbf
+    osmium merge auvergne-latest.osm.pbf ile-de-france-latest.osm.pbf languedoc-roussillon-latest.osm.pbf nord-pas-de-calais-latest.osm.pbf pays-de-la-loire-latest.osm.pbf -o all.osm.pbf
     chmod 777 all.osm.pbf
     # Recreate the database, truncate it to save a bit of space
     sudo su postgres -c 'psql -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '"'"'gis'"'"';"'
@@ -244,4 +250,8 @@ tirex-batch -e "+86000" map=CyclOSM bbox=2.9582,45.7446,3.2197,45.8308 z=0-18
 tirex-batch -e "+86000" map=CyclOSM bbox=2.1186,48.6565,2.3470,48.7582 z=0-18
 # Export tiles around Lille
 tirex-batch -e "+86000" map=CyclOSM bbox=2.9079,50.5630,3.2787,50.7584 z=0-18
+# Export tiles around Le Mans
+tirex-batch -e "+86000" map=CyclOSM bbox=-0.0288,47.8696,0.5102,48.0829 z=0-18
+# Export tiles around Montpellier
+tirex-batch -e "+86000" map=CyclOSM bbox=3.7844,43.5050,4.0117,43.6696 z=0-18
 ```
